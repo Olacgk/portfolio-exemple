@@ -1,0 +1,20 @@
+# Développement local : rechargement à chaud, code source monté dans le
+# conteneur. Usage : docker compose up
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    container_name: mon-portfolio-dev
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - .:/app
+      # Evite que le bind mount ci-dessus n'ecrase les node_modules /
+      # .next construits DANS le conteneur (binaires Linux) par ceux de
+      # l'hote (potentiellement absents ou compilés pour un autre OS).
+      - /app/node_modules
+      - /app/.next
+    # .env.local est lu directement par Next.js depuis le code monté
+    # ci-dessus, exactement comme en local sans Docker.

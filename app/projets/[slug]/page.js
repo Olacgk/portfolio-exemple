@@ -1,0 +1,81 @@
+import { notFound } from 'next/navigation'
+import styles from './page.module.css'
+import { apiGet, ApiError } from '@/lib/api'
+
+export default async function ProjectDetail({ params }) {
+  const { slug } = await params
+
+  let project
+  try {
+    project = await apiGet(`/projects/slug/${slug}`)
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) {
+      notFound()
+    }
+    throw err
+  }
+
+  return (
+      <div className={styles.container}>
+          <div className={styles.header}>
+              <h1 className={styles.title}>{project.title}</h1>
+              <p className={styles.description}>
+                  {project.content || project.description}
+              </p>
+          </div>
+
+          <div className={styles.content}>
+              <div className={styles.imageWrapper}>
+                  {project.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                          src={project.imageUrl}
+                          alt={project.title}
+                          className={styles.image}
+                      />
+                  ) : (
+                      <div className={styles.imagePlaceholder}>
+                          Image du projet
+                      </div>
+                  )}
+              </div>
+
+              <div className={styles.details}>
+                  <h2>Technologies utilisées</h2>
+                  <div className={styles.technologies}>
+                      {project.technologies.map((tech) => (
+                          <span key={tech} className={styles.tech}>
+                              {tech}
+                          </span>
+                      ))}
+                  </div>
+
+                  {(project.repoUrl || project.demoUrl) && (
+                      <div className={styles.links}>
+                          {project.repoUrl && (
+                              <a
+                                  href={project.repoUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={styles.link}
+                              >
+                                  Voir le code →
+                              </a>
+                          )}
+                          {project.demoUrl && (
+                              <a
+                                  href={project.demoUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={`${styles.link} ${styles.linkPrimary}`}
+                              >
+                                  Voir la démo →
+                              </a>
+                          )}
+                      </div>
+                  )}
+              </div>
+          </div>
+      </div>
+  )
+}

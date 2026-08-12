@@ -1,0 +1,16 @@
+{
+  "hero": {
+    "greeting": "Bonjour, je suis",
+    "name": "Théotime Chognika",
+    "role": "Développeur Web Full-Stack",
+    "description": "Je crée des applications web modernes, performantes et accessibles avec React, Next.js et Node.js.",
+    "primaryCta": "Voir mes projets",
+    "secondaryCta": "Me contacter"
+  },
+  "contact": {
+    "intro": "Une question, un projet, une collaboration ? Écrivez-moi, je vous répondrai rapidement.",
+    "email": "theotime@yopmail.com",
+    "location": "Sénégal",
+    "responseTime": "Sous 24 à 48 heures"
+  }
+}

@@ -1,0 +1,24 @@
+# Production : build de production, image autonome (pas de code source monté).
+# Usage : docker compose -f docker-compose.prod.yml up -d --build
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    image: mon-portfolio:prod
+    container_name: mon-portfolio-prod
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    ports:
+      - "${PORT:-3002}:3000"
+    volumes:
+      # Persiste les contenus édités depuis /backoff entre deux déploiements
+      # (voir data/content.json et lib/content.js). Sans ce volume, un
+      # `docker compose up --build` reviendrait au contenu par défaut de
+      # l'image à chaque nouveau build.
+      - portfolio_data_prod:/app/data
+
+volumes:
+  portfolio_data_prod:

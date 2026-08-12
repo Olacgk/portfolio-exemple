@@ -1,0 +1,24 @@
+# Staging : build de production, image autonome (pas de code source monté).
+# Usage : docker compose -f docker-compose.staging.yml up -d --build
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    image: mon-portfolio:staging
+    container_name: mon-portfolio-staging
+    restart: unless-stopped
+    env_file:
+      - .env.staging
+    ports:
+      - "${PORT:-3001}:3000"
+    volumes:
+      # Persiste les contenus édités depuis /backoff entre deux déploiements
+      # (voir data/content.json et lib/content.js). Sans ce volume, un
+      # `docker compose up --build` reviendrait au contenu par défaut de
+      # l'image à chaque nouveau build.
+      - portfolio_data_staging:/app/data
+
+volumes:
+  portfolio_data_staging:

@@ -8,7 +8,16 @@ import {
   getAuthToken,
   isAuthenticated,
 } from "@/lib/backoffice-auth"
-import { apiDelete, apiGet, apiPatch, apiResource, ApiError, login } from "@/lib/api"
+import {
+  apiDelete,
+  apiFormData,
+  apiGet,
+  apiPatch,
+  apiPost,
+  apiResource,
+  ApiError,
+  login,
+} from "@/lib/api"
 import { saveContent } from "@/lib/content"
 
 export async function loginAction(_prevState, formData) {
@@ -226,5 +235,78 @@ export async function deleteMessageAction(id) {
     return { ok: true }
   } catch (err) {
     return { ok: false, error: err instanceof ApiError ? err.message : "Erreur réseau." }
+  }
+}
+
+// Upload d'un CV : l'endpoint POST /cv/upload enregistre le fichier et lance
+// l'extraction IA de maniere synchrone. La reponse contient donc deja
+// l'extraction, d'ou l'interface de chargement cote UI.
+export async function uploadCvAction(formData) {
+  const token = await getAuthToken()
+  if (!token) {
+    return { ok: false, error: "Session expirée, reconnectez-vous.", sessionExpired: true }
+  }
+
+  const file = formData.get("file")
+  if (!file) {
+    return { ok: false, error: "Aucun fichier sélectionné." }
+  }
+
+  try {
+    const upload = new FormData()
+    const bytes = Buffer.from(await file.arrayBuffer())
+    upload.append("file", new Blob([bytes], { type: file.type || "application/pdf" }), file.name)
+    const cv = await apiFormData("/cv/upload", upload, token)
+    return { ok: true, cv }
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      return { ok: false, error: "Session expirée, reconnectez-vous.", sessionExpired: true }
+    }
+    if (err instanceof ApiError) {
+      return { ok: false, error: err.message }
+    }
+    return { ok: false, error: "Impossible de joindre l'API." }
+  }
+}
+
+// Relancer l'extraction IA d'un CV deja importe (utilise en cas d'echec).
+export async function extractCvAction(id) {
+  const token = await getAuthToken()
+  if (!token) {
+    return { ok: false, error: "Session expirée, reconnectez-vous.", sessionExpired: true }
+  }
+  try {
+    const cv = await apiPost(`/cv/${id}/extract`, {}, token)
+    return { ok: true, cv }
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      return { ok: false, error: "Session expirée, reconnectez-vous.", sessionExpired: true }
+    }
+    if (err instanceof ApiError) {
+      return { ok: false, error: err.message }
+    }
+    return { ok: false, error: "Impossible de joindre l'API." }
+  }
+}
+
+// Applique le CV extrait aux sections about / experiences / formations /
+// competences (POST /cv/:id/apply).
+export async function applyCvAction(id) {
+  const token = await getAuthToken()
+  if (!token) {
+    return { ok: false, error: "Session expirée, reconnectez-vous.", sessionExpired: true }
+  }
+  try {
+    const result = await apiPost(`/cv/${id}/apply`, {}, token)
+    revalidatePath("/", "layout")
+    return { ok: true, result }
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      return { ok: false, error: "Session expirée, reconnectez-vous.", sessionExpired: true }
+    }
+    if (err instanceof ApiError) {
+      return { ok: false, error: err.message }
+    }
+    return { ok: false, error: "Impossible de joindre l'API." }
   }
 }

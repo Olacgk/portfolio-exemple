@@ -1,6 +1,8 @@
 import { GraduationCap } from "lucide-react"
-import { apiResource } from "@/lib/api"
+import { apiResource, ApiError } from "@/lib/api"
 import type { Education } from "@/lib/types"
+
+export const dynamic = "force-dynamic"
 
 const education = apiResource<Education>("/education")
 
@@ -18,7 +20,16 @@ function formatRange(item: Education): string {
 }
 
 export default async function Formation() {
-  const items = await education.list(undefined, { limit: 100 })
+  let items: Education[] = []
+  let apiError: string | null = null
+
+  try {
+    items = await education.list(undefined, { limit: 100 })
+  } catch (err) {
+    apiError = err instanceof ApiError ? err.message : "Impossible de charger la formation. Vérifiez que l'API est accessible."
+    console.error("API Error:", err)
+  }
+
   const sorted = [...items].sort(
     (a, b) => new Date(b.startDate ?? "").getTime() - new Date(a.startDate ?? "").getTime()
   )
@@ -38,7 +49,12 @@ export default async function Formation() {
           </p>
         </div>
 
-        {sorted.length === 0 ? (
+        {apiError ? (
+          <div className="mt-12 rounded-2xl bg-destructive/10 p-8 text-center ring-1 ring-destructive/20">
+            <p className="font-semibold text-destructive">Erreur d&apos;API</p>
+            <p className="mt-2 text-sm text-muted-foreground">{apiError}</p>
+          </div>
+        ) : sorted.length === 0 ? (
           <p className="mt-12 rounded-2xl bg-card p-8 text-center text-muted-foreground shadow-sm ring-1 ring-foreground/5">
             Aucune formation renseignée pour le moment.
           </p>

@@ -1,6 +1,8 @@
 import { Briefcase, Quote } from "lucide-react"
-import { apiResource } from "@/lib/api"
+import { apiResource, ApiError } from "@/lib/api"
 import type { Experience, Skill, Testimonial } from "@/lib/types"
+
+export const dynamic = "force-dynamic"
 
 const skills = apiResource<Skill>("/skills")
 const experiences = apiResource<Experience>("/experiences")
@@ -40,11 +42,43 @@ function initials(name: string): string {
 }
 
 export default async function AProposPage() {
-  const [skillItems, experienceItems, testimonialItems] = await Promise.all([
-    skills.list(undefined, { limit: 100 }),
-    experiences.list(undefined, { limit: 100 }),
-    testimonials.list(undefined, { limit: 100 }),
-  ])
+  let skillItems: Skill[] = []
+  let experienceItems: Experience[] = []
+  let testimonialItems: Testimonial[] = []
+  let apiError: string | null = null
+
+  try {
+    [skillItems, experienceItems, testimonialItems] = await Promise.all([
+      skills.list(undefined, { limit: 100 }),
+      experiences.list(undefined, { limit: 100 }),
+      testimonials.list(undefined, { limit: 100 }),
+    ])
+  } catch (err) {
+    apiError = err instanceof ApiError ? err.message : "Impossible de charger les données. Vérifiez que l'API est accessible."
+    console.error("API Error:", err)
+  }
+
+  // Si erreur, afficher le message
+  if (apiError) {
+    return (
+      <main className="bg-linear-to-br from-brand/5 via-background to-brand-accent/5 px-4 py-16 sm:py-20">
+        <div className="mx-auto max-w-4xl">
+          <div className="max-w-2xl">
+            <p className="font-heading text-sm font-semibold tracking-widest text-brand-text uppercase">
+              À propos
+            </p>
+            <h1 className="mt-2 font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
+              À propos de moi
+            </h1>
+          </div>
+          <div className="mt-12 rounded-2xl bg-destructive/10 p-8 text-center ring-1 ring-destructive/20">
+            <p className="font-semibold text-destructive">Erreur d&apos;API</p>
+            <p className="mt-2 text-sm text-muted-foreground">{apiError}</p>
+          </div>
+        </div>
+      </main>
+    )
+  }
 
   const skillGroups = groupByCategory(skillItems)
   const sortedExperiences = [...experienceItems].sort(

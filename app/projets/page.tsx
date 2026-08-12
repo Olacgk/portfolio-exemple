@@ -1,7 +1,9 @@
 import Link from "next/link"
 import { ArrowRight, Code2, Layers, Rocket, Sparkles, type LucideIcon } from "lucide-react"
-import { apiResource } from "@/lib/api"
+import { apiResource, ApiError } from "@/lib/api"
 import type { Project } from "@/lib/types"
+
+export const dynamic = "force-dynamic"
 
 const projects = apiResource<Project>("/projects")
 
@@ -10,7 +12,15 @@ const projects = apiResource<Project>("/projects")
 const ICONS: LucideIcon[] = [Code2, Rocket, Layers, Sparkles]
 
 export default async function Projects() {
-  const items = await projects.list(undefined, { limit: 100 })
+  let items: Project[] = []
+  let apiError: string | null = null
+
+  try {
+    items = await projects.list(undefined, { limit: 100 })
+  } catch (err) {
+    apiError = err instanceof ApiError ? err.message : "Impossible de charger les projets. Vérifiez que l'API est accessible."
+    console.error("API Error:", err)
+  }
 
   return (
     <main className="bg-linear-to-br from-brand/5 via-background to-brand-accent/5 px-4 py-16 sm:py-20">
@@ -27,7 +37,12 @@ export default async function Projects() {
           </p>
         </div>
 
-        {items.length === 0 ? (
+        {apiError ? (
+          <div className="mt-12 rounded-2xl bg-destructive/10 p-8 text-center ring-1 ring-destructive/20">
+            <p className="font-semibold text-destructive">Erreur d&apos;API</p>
+            <p className="mt-2 text-sm text-muted-foreground">{apiError}</p>
+          </div>
+        ) : items.length === 0 ? (
           <p className="mt-12 rounded-2xl bg-card p-8 text-center text-muted-foreground shadow-sm ring-1 ring-foreground/5">
             Aucun projet publié pour le moment.
           </p>

@@ -3,6 +3,8 @@ import styles from './page.module.css'
 import { apiGet, ApiError } from '@/lib/api'
 import type { Project } from '@/lib/types'
 
+export const dynamic = "force-dynamic"
+
 export default async function ProjectDetail({
   params,
 }: {
@@ -17,7 +19,17 @@ export default async function ProjectDetail({
     if (err instanceof ApiError && err.status === 404) {
       notFound()
     }
-    throw err
+    // Pour les autres erreurs (ex: API indisponible), on affiche une page d'erreur au lieu de crash
+    return (
+      <div className={styles.container}>
+        <div className={styles.header}>
+          <h1 className={styles.title}>Erreur d&apos;accès</h1>
+          <p className={styles.description}>
+            Impossible de charger le projet demandé. Vérifiez que l&apos;API est accessible.
+          </p>
+        </div>
+      </div>
+    )
   }
 
   return (

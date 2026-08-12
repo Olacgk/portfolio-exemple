@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   title: "Back-office",
 }
 
+export const dynamic = "force-dynamic"
+
 const projects = apiResource<Project>("/projects")
 const skills = apiResource<Skill>("/skills")
 const experiences = apiResource<Experience>("/experiences")
